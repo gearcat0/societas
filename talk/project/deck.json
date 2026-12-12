@@ -1,0 +1,74 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-12T12:52:36Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Societas: owning equipment together",
+ "order": [
+  "cover",
+  "things",
+  "questions",
+  "answers",
+  "protocol",
+  "shares",
+  "custody",
+  "units",
+  "costs",
+  "decisions",
+  "letters",
+  "contracts",
+  "control",
+  "sepolia",
+  "setup",
+  "founding",
+  "round",
+  "purchase",
+  "custody-run",
+  "brew",
+  "bottles",
+  "expenses",
+  "assessment",
+  "slash",
+  "outcome",
+  "limits",
+  "close"
+ ],
+ "cover": "cover",
+ "sections": {
+  "idea": {
+   "description": "Why a group would own equipment together, and what it has to settle.",
+   "start": "cover"
+  },
+  "protocol": {
+   "description": "Shares, custody, units, running costs, and deciding by letter.",
+   "start": "protocol"
+  },
+  "contracts": {
+   "description": "The contracts and who can change them.",
+   "start": "contracts"
+  },
+  "sepolia": {
+   "description": "Every transaction of the Sepolia test run, in order, and where it ended.",
+   "start": "sepolia"
+  }
+ },
+ "faces": {
+  "caprasimo": {
+   "family": "Caprasimo",
+   "href": "https://fonts.googleapis.com/css2?family=Caprasimo&display=swap"
+  },
+  "figtree": {
+   "family": "Figtree",
+   "href": "https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap"
+  }
+ },
+ "designSystems": []
+}

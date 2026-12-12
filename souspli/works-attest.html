@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>works-attest</title>
+<style>
+  body { margin: 0; font: 15px/1.55 system-ui, sans-serif; background: #1d2320; color: #d8d4c8;
+         display: flex; align-items: flex-start; justify-content: center; min-height: 100vh;
+         padding: 24px; box-sizing: border-box; }
+  .card { background: #262c28; border: 1px solid #39413b; border-radius: 4px;
+          width: 36em; max-width: 100%; padding: 16px 18px; }
+  .card.ok { border-left: 3px solid #7a9f6f; }
+  .card.missing, .card.broken { border-left: 3px solid #a8776a; }
+  .card.none { border-left: 3px solid #5a6560; }
+  .word { font-size: 19px; }
+  .word.none { color: #7d8a80; font-style: italic; }
+  dl { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid #39413b; font-size: 12px; color: #8a978d; }
+  dt { letter-spacing: .1em; text-transform: uppercase; margin-top: 8px; }
+  dd { margin: 2px 0 0; font-family: ui-monospace, Menlo, monospace; color: #a9b8ae; word-break: break-all; }
+  .note { margin: 14px 0 0; font-size: 12px; color: #8a978d; font-style: italic; }
+  .bad { margin: 10px 0 0; font-size: 12px; color: #c9907f; }
+  label { display: block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #8a978d;
+          margin: 14px 0 6px; }
+  input { font: 13px ui-monospace, Menlo, monospace; width: 100%; box-sizing: border-box; background: #1f2521;
+          color: #e6e2d6; border: 1px solid #3f4a43; border-radius: 4px; padding: 8px 10px; }
+  .states { display: flex; gap: 8px; }
+  button { font: inherit; background: #2f3a33; color: #dcd7cd; border: 1px solid #46534a;
+           border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+  button.sel { background: #3d4c40; border-color: #6d8a72; color: #eae5d9; }
+</style>
+</head>
+<body>
+  <div class="card none" id="card"><div id="app"></div></div>
+  <script>
+    'use strict';
+    // One member's word on the condition of a piece of the society's equipment.
+    //
+    // State: args {asset, chain, period, society, state}.
+    //   asset   — integer, the asset's number in the society's Workshop contract
+    //   chain   — integer, the chain id the society lives on
+    //   period  — integer, the attestation epoch the member saw the asset in
+    //   society — 40 lowercase hex characters, the address of the society's Partnership contract, no prefix
+    //   state   — "ok", "missing" or "broken"
+    //
+    // The Workshop contract rebuilds this letter's manifest from those five
+    // values and compares hashes, so the args must be exactly these five keys
+    // with exactly these shapes. That is why there is no free-text remark here;
+    // write a separate letter to say what you saw.
+    //
+    // This program cannot see who signed the letter or whether they are a
+    // member. The chain answers that.
+    var a = window.bridge.getArgs() || {};
+    var args = (a && typeof a.args === 'object' && a.args !== null) ? a.args : {};
+    var app = document.getElementById('app');
+    var card = document.getElementById('card');
+    var WORDS = { ok: 'There and working', missing: 'Missing', broken: 'Broken' };
+
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+    function hexOf(v, n) {
+      var s = (typeof v === 'string' ? v : '').trim().toLowerCase();
+      if (s.slice(0, 2) === '0x') s = s.slice(2);
+      return new RegExp('^[0-9a-f]{' + n + '}$').test(s) ? s : '';
+    }
+    function intOf(v) {
+      var n = typeof v === 'number' ? v : parseInt(v, 10);
+      return Number.isSafeInteger(n) && n > 0 ? n : 0;
+    }
+    function stateOf(v) { return Object.prototype.hasOwnProperty.call(WORDS, v) ? v : ''; }
+
+    function current() {
+      return {
+        asset: intOf(args.asset),
+        chain: intOf(args.chain),
+        period: intOf(args.period),
+        society: hexOf(args.society, 40),
+        state: stateOf(args.state)
+      };
+    }
+    function complete(c) { return c.asset && c.chain && c.period && c.society && c.state; }
+
+    function view() {
+      app.replaceChildren();
+      var c = current();
+      card.className = 'card ' + (c.state || 'none');
+      app.append(el('div', 'word ' + (c.state || 'none'), c.state ? WORDS[c.state] : 'No condition given'));
+      var dl = el('dl');
+      [['asset', c.asset ? String(c.asset) : '—'],
+       ['period', c.period ? String(c.period) : '—'],
+       ['society', c.society ? '0x' + c.society : '—'],
+       ['chain', c.chain ? String(c.chain) : '—']].forEach(function (row) {
+        dl.append(el('dt', null, row[0]));
+        dl.append(el('dd', null, row[1]));
+      });
+      app.append(dl);
+      if (!complete(c)) app.append(el('p', 'bad', 'Incomplete: the society will not count this letter.'));
+      app.append(el('p', 'note',
+        'This is the signer’s word that they saw the asset in this period. Whether the signer is a member, and whether this letter has been counted, is for the society’s contracts to say, not this letter.'));
+    }
+
+    function field(label, value, placeholder, set) {
+      app.append(el('label', null, label));
+      var i = el('input');
+      i.type = 'text';
+      i.value = value;
+      i.placeholder = placeholder;
+      i.addEventListener('input', function () { set(i.value); emit(); });
+      app.append(i);
+    }
+
+    function edit() {
+      app.replaceChildren();
+      var c = current();
+      app.append(el('label', null, 'what you saw'));
+      var row = el('div', 'states');
+      Object.keys(WORDS).forEach(function (k) {
+        var b = el('button', c.state === k ? 'sel' : null, WORDS[k]);
+        b.addEventListener('click', function () { args.state = k; emit(); edit(); });
+        row.append(b);
+      });
+      app.append(row);
+      field('asset number', args.asset ? String(args.asset) : '', 'e.g. 1', function (v) { args.asset = v; });
+      field('period', args.period ? String(args.period) : '', 'the current attestation epoch',
+        function (v) { args.period = v; });
+      field('society address', typeof args.society === 'string' ? args.society : '', '40 hex characters',
+        function (v) { args.society = v; });
+      field('chain id', args.chain ? String(args.chain) : '', 'e.g. 11155111', function (v) { args.chain = v; });
+    }
+
+    // Whole-set replacement: exactly the five keys, normalised, every time.
+    function emit() {
+      var c = current();
+      var out = {};
+      if (c.asset) out.asset = c.asset;
+      if (c.chain) out.chain = c.chain;
+      if (c.period) out.period = c.period;
+      if (c.society) out.society = c.society;
+      if (c.state) out.state = c.state;
+      window.bridge.emit('draft', { type: 'works-attest', args: out });
+    }
+
+    if (a.mode === 'edit') edit(); else view();
+  </script>
+</body>
+</html>

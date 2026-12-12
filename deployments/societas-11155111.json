@@ -1,0 +1,17 @@
+{
+  "assembly": "0xB47966a9819dCb3Ae9d8385A5f5caa28a95A84d8",
+  "assemblyImplementation": "0x9cC85F0756300b17596D0AeE205922916c7d38D7",
+  "assemblyProxyAdmin": "0xe1F90bEfe1D70A0dc0A711CdA381EB9572E34B2F",
+  "chainId": 11155111,
+  "partnership": "0x5c2C3695F68af486b6Cf43a1AD0aF6D6fe1DC2E2",
+  "partnershipImplementation": "0x72BBCC90B4C243aA5925F4FB6E9CAB3324DBD5b5",
+  "partnershipProxyAdmin": "0xA37782f8Ff7e8be04667c50fa13218cA10Ddd724",
+  "safe": "0x9eF0BdD688B53bE540fFaaAAf6e6a8f41456448a",
+  "societasVoiceProgram": "0x1ba517edae53effcb7a0a28e7a54ca695abe2d15b9c80d6e79bcfea42186ae0d",
+  "timelock": "0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B",
+  "usdt": "0xaA8E23Fb1079EA71e0a56F48a2aA51851D8433D0",
+  "worksAttestProgram": "0x72433882f17d2ec18810c8103b8f94877f1b83b0684f4497b85c0cf5e6693b1c",
+  "workshop": "0x44Fd8E1d6cd88266EB2232F99b43f589eB95B207",
+  "workshopImplementation": "0x3cbc9F6D802A66b9a048770FEEceCddD2f6aF64C",
+  "workshopProxyAdmin": "0x456921ff24C94C34A0995F6712a396B70038Df06"
+}
