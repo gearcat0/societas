@@ -30,9 +30,21 @@ def tbl(head,widths,rows,cls='tx'):
     for r in rows:h+='<tr>'+''.join(f'<td>{x}</td>' for x in r)+'</tr>'
     return h+'</table>'
 WORD={'for':'In favour','veto':'Veto','ok':'Working','broken':'Broken'}
-def letters(ls):
-    """ls: (for|veto|ok|broken, whose, about)"""
-    return '<div class="lcs">'+''.join(f'<div class="lc {st}"><p class="lcw">{WORD[st]}</p><div class="lct"><p class="lc1">{who}</p><p class="lc2">{about}</p></div></div>' for st,who,about in ls)+'</div>'
+# The letters of the run, in the order they were relayed, each with the number of the transaction
+# that carried it (the two reverted transactions carried a letter that was then sent again).
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_tx=json.load(open(ROOT+'/transactions/txs.json'))['txs']
+LETTERS=[]
+for l in json.load(open(ROOT+'/letters/index.json')):
+    n=next(i for i,t in enumerate(_tx,1) if not t['failed'] and l['envelope'][2:] in t['input'])
+    LETTERS.append((n,l['name'].split('-')[1].capitalize(),l['name'].split('-')[2]))
+def letters(first,abouts):
+    """One card per letter, from letter number `first`; abouts gives each card's second line."""
+    h='<div class="lcs">'
+    for k,about in enumerate(abouts):
+        n,who,st=LETTERS[first-1+k]
+        h+=f'<div class="lc {st}"><p class="lcw">{WORD[st]}</p><div class="lct"><p class="lc1">No. {n} · {who}</p><p class="lc2">{about}</p></div></div>'
+    return h+'</div>'
 
 slide('cover','cover','''
 <p class="kicker">A SOCIETY FOR OWNING EQUIPMENT TOGETHER, FOR SOUSPLI</p>
@@ -199,7 +211,7 @@ slide('setup','','''
 
 slide('founding','','''
 <h2 class="title">Founding: '''+span(16)+'''</h2>
-'''+tx([(3,A,'propose','Opens three decisions: admit Alice, admit Bob, admit Carol'),(1,A,'propose','Opens a fourth: a round of 3,000 USDT in shares of 100, for a brewing kit'),(8,A,'submitLetters','For each decision, relays her own letter in favour and then Bob’s: two of three committee members'),(4,B,'execute','Ten minutes later, with no veto, the four decisions take effect')])+letters([('for','Alice’s four letters','Admit each member and open the round'),('for','Bob’s four letters','Admit each member and open the round')])+'''
+'''+tx([(3,A,'propose','Opens three decisions: admit Alice, admit Bob, admit Carol'),(1,A,'propose','Opens a fourth: a round of 3,000 USDT in shares of 100, for a brewing kit'),(8,A,'submitLetters','For each decision, relays her own letter in favour and then Bob’s: two of three committee members'),(4,B,'execute','Ten minutes later, with no veto, the four decisions take effect')])+letters(1,['Admit Alice']*2+['Admit Bob']*2+['Admit Carol']*2+['Open the round']*2)+'''
 <p class="caption">No shares exist yet, so the committee decides alone and has to wait out the veto window.</p>
 ''','A society starts with nothing but a committee. With no shares there is nobody to weigh, so the committee’s two letters pass each decision, and each waits out the veto window, which is ten minutes on this deployment. The four decisions were proposed together so that they wait together.')
 
@@ -215,13 +227,13 @@ slide('round','','''
 
 slide('purchase','','''
 <h2 class="title">Buying the kit: '''+span(7)+'''</h2>
-'''+tx([(1,A,'propose','Opens a decision: release 2,000 USDT to Bob to buy the kit'),(2,A,'submitLetters','Relays her letter and Bob’s: 25 of 30 shares, executed at once. Bob’s shares are locked'),(1,B,'collect','Withdraws the 2,000 USDT'),(1,B,'recordPurchase','Files the hash of his receipt from the supplier'),(2,A,'submitAttestations','Relays her own letter and then Carol’s: the kit is there and working. Bob’s shares are unlocked')])+letters([('for','Alice and Bob','Release 2,000 USDT to Bob for the kit'),('ok','Alice and Carol','Asset 1 arrived')])+'''
+'''+tx([(1,A,'propose','Opens a decision: release 2,000 USDT to Bob to buy the kit'),(2,A,'submitLetters','Relays her letter and Bob’s: 25 of 30 shares, executed at once. Bob’s shares are locked'),(1,B,'collect','Withdraws the 2,000 USDT'),(1,B,'recordPurchase','Files the hash of his receipt from the supplier'),(2,A,'submitAttestations','Relays her own letter and then Carol’s: the kit is there and working. Bob’s shares are unlocked')])+letters(9,['Buy the kit']*2+['The kit arrived']*2)+'''
 <p class="caption">The buyer holds the society’s money before anything arrives. His locked shares are the security.</p>
 ''','The first weighted decision. Alice and Bob hold 25 of the 30 shares, so their two letters are a majority and the purchase executes immediately. Bob takes the money and buys the kit off chain. His shares stay locked until two other members sign letters saying the kit exists. These are the first letters of the second type.')
 
 slide('custody-run','','''
 <h2 class="title">Custody and the operator: '''+span(8)+'''</h2>
-'''+tx([(1,A,'propose','Opens a decision: Bob is to keep the kit'),(2,A,'submitLetters','Relays her letter and Carol’s: 20 of 30 shares, executed'),(1,B,'approve','Lets the Workshop draw his USDT'),(1,B,'acceptCustody','Posts a bond of 200 USDT, a tenth of the cost, and becomes custodian'),(1,A,'propose','Opens a decision: Bob is to be the operator'),(2,A,'submitLetters','Relays her letter and Carol’s: executed')])+letters([('for','Alice and Carol','Bob keeps asset 1'),('for','Alice and Carol','Bob is the operator')])+'''
+'''+tx([(1,A,'propose','Opens a decision: Bob is to keep the kit'),(2,A,'submitLetters','Relays her letter and Carol’s: 20 of 30 shares, executed'),(1,B,'approve','Lets the Workshop draw his USDT'),(1,B,'acceptCustody','Posts a bond of 200 USDT, a tenth of the cost, and becomes custodian'),(1,A,'propose','Opens a decision: Bob is to be the operator'),(2,A,'submitLetters','Relays her letter and Carol’s: executed')])+letters(13,['Bob keeps the kit']*2+['Bob operates']*2)+'''
 <p class="caption">Custodian and operator are separate offices. Here one member holds both.</p>
 ''','Two decisions. One names Bob the custodian, and he accepts by posting the bond. The other names him operator, the member who declares output. Alice and Carol carry both with 20 of 30 shares; Bob did not need to vote on his own appointment.')
 
@@ -243,21 +255,30 @@ slide('bottles','','''
 
 slide('expenses','','''
 <h2 class="title">An expense paid, an expense vetoed: '''+span(10)+'''</h2>
-'''+tx([(1,B,'claimExpense','Expense 1: 40 USDT for malt, hops and yeast, with the hash of a receipt'),(1,A,'propose','Opens a decision: pay expense 1'),(1,A,'submitLetters','Relays her own letter in favour'),(1,A,'submitLetters','Carol’s letter. Ran out of gas and reverted: a node estimated it from stale state. Nothing changed'),(1,A,'submitLetters','Carol’s letter again: executed. Bob is credited 40 USDT from the fund'),(1,C,'claimExpense','Expense 2: 30 USDT for a sofa'),(2,C,'propose, submitLetters','Opens a decision to pay expense 2, and relays her own letter in favour'),(2,A,'submitLetters','Relays her own veto, then Bob’s. 25 of 30 shares against, from two members: vetoed')])+letters([('for','Alice and Carol','Pay expense 1'),('for','Carol','Pay expense 2'),('veto','Alice and Bob','Pay expense 2')])+'''
+'''+tx([(1,B,'claimExpense','Expense 1: 40 USDT for malt, hops and yeast, with the hash of a receipt'),(1,A,'propose','Opens a decision: pay expense 1'),(1,A,'submitLetters','Relays her own letter in favour'),(1,A,'submitLetters','Carol’s letter. Ran out of gas and reverted. Nothing changed'),(1,A,'submitLetters','Carol’s letter again: executed. Bob is credited 40 USDT from the fund'),(1,C,'claimExpense','Expense 2: 30 USDT for a sofa'),(2,C,'propose, submitLetters','Opens a decision to pay expense 2, and relays her own letter in favour'),(2,A,'submitLetters','Relays her veto, then Bob’s: 25 of 30 shares against, from two members. Vetoed')])+letters(17,['Pay expense 1']*2+['Pay expense 2']*3)+'''
 <p class="caption">The sofa stays unpaid. A vetoed decision is closed for good.</p>
 ''','Running costs in practice. Bob’s claim for ingredients is approved by Alice and Carol and paid from the operating fund. Carol’s claim for a sofa gets her own vote and two vetoes. The veto needs two members and a fifth of the shares; Alice and Bob are two members with five sixths.')
 
 slide('assessment','','''
 <h2 class="title">An assessment, and money to share: '''+span(14)+'''</h2>
-'''+tx([(1,A,'propose','Opens a decision: assess 1 USDT a share, due in a day'),(2,A,'submitLetters','Relays her letter and Bob’s: executed. Alice owes 15, Bob 10, Carol 5'),(2,A+', '+B,'payAssessments','Each pays what they owe into the operating fund'),(2,D,'approve, payIn','Pays the society 60 USDT to hire the kit for a day: 30, 20 and 10 by share'),(1,A,'collect','Ran out of gas and reverted: a node estimated it from stale state. Nothing changed'),(3,A+', '+B+', '+C,'collect','Proceeds from the Partnership. Carol’s unpaid 5 is taken out of her 10'),(3,A+', '+B+', '+C,'collect','Credits from the Workshop: sale money, and Bob’s expense')])+letters([('for','Alice and Bob','Assess 1 USDT a share')])+'''
+'''+tx([(1,A,'propose','Opens a decision: assess 1 USDT a share, due in a day'),(2,A,'submitLetters','Relays her letter and Bob’s: executed. Alice owes 15, Bob 10, Carol 5'),(2,A+', '+B,'payAssessments','Each pays what they owe into the operating fund'),(2,D,'approve, payIn','Pays the society 60 USDT to hire the kit for a day: 30, 20 and 10 by share'),(1,A,'collect','Ran out of gas and reverted. Nothing changed'),(3,A+', '+B+', '+C,'collect','Proceeds from the Partnership. Carol’s unpaid 5 is taken out of her 10'),(3,A+', '+B+', '+C,'collect','Credits from the Workshop: sale money, and Bob’s expense')])+letters(22,['Assess 1 a share']*2)+'''
 <p class="caption">An assessment cannot be dodged by waiting: it is netted from whatever the society next owes that member.</p>
 ''','The fund holds 8 USDT after the expense, which will not buy the next batch, so the members assess themselves. Alice and Bob pay. Carol does not, and when hire money arrives and she collects her share, the contract takes her assessment out of it and sends it to the fund. Dave’s hire payment is money not tied to units, so it is simply split by share.')
 
 slide('slash','','''
-<h2 class="title">A failed check: '''+span(16)+'''</h2>
-'''+tx([(2,A,'submitAttestations','In the next period, relays her own letter and Carol’s: a fermenter is cracked. The kit is flagged'),(3,A,'propose, submitLetters','Decision, with her letter and Carol’s: take 150 USDT of Bob’s bond into capital'),(3,A,'propose, submitLetters','Decision: Carol is to keep the kit'),(1,C,'acceptCustody','Posts her own bond of 200 USDT. The flag is cleared'),(3,A,'propose, submitLetters','Decision: Carol is the operator'),(3,A,'propose, submitLetters','Decision: return the remaining 50 USDT of Bob’s bond'),(1,B,'collect','Withdraws the 50 USDT')])+letters([('broken','Alice and Carol','Asset 1, at the next check'),('for','Alice and Carol','Four decisions: slash, move, operator, return')])+'''
+<h2 class="title">A failed check: '''+span(9)+'''</h2>
+'''+tx([(2,A,'submitAttestations','In the next period, relays her own letter and Carol’s: a fermenter is cracked. The kit is flagged'),(1,A,'propose','Opens a decision: take 150 USDT of Bob’s bond into capital'),(2,A,'submitLetters','Relays her letter and Carol’s: 20 of 30 shares, executed'),(1,A,'propose','Opens a decision: Carol is to keep the kit'),(2,A,'submitLetters','Relays her letter and Carol’s: executed'),(1,C,'acceptCustody','Posts her own bond of 200 USDT. The flag is cleared')])+letters(24,['The kit, next check']*2+['Slash 150 of bond']*2+['Carol keeps the kit']*2)+'''
 <p class="caption">A bond can be slashed only after two members report against the equipment, or after a period with no report at all.</p>
-''','The last act. At the next check Alice and Carol sign letters saying the kit is broken, and that flags it. Only then can the members slash. They take 150 of Bob’s 200, move the kit to Carol, who posts her own bond, make her operator, and return what is left of Bob’s bond. Alice and Carol hold 20 of 30 shares, so Bob cannot block any of it.')
+''','At the next check Alice and Carol sign letters saying the kit is broken, and that flags it. Only then can the members slash. They take 150 of Bob’s 200 into capital and move the kit to Carol, who posts her own bond. Alice and Carol hold 20 of 30 shares, so Bob cannot block any of it.')
+
+slide('takeover','','''
+<h2 class="title">Carol takes over: '''+span(7)+'''</h2>
+'''+tx([(1,A,'propose','Opens a decision: Carol is to be the operator'),(2,A,'submitLetters','Relays her letter and Carol’s: executed'),(1,A,'propose','Opens a decision: return the remaining 50 USDT of Bob’s bond'),(2,A,'submitLetters','Relays her letter and Carol’s: executed. Bob is credited 50 USDT'),(1,B,'collect','Withdraws the 50 USDT. This is the last transaction')])+letters(30,['Carol operates']*2+['Return Bob’s 50']*2)+'''
+<ul class="pts top">
+<li>A former custodian’s bond is returned by decision, or by itself once the next custodian has passed a check.</li>
+</ul>
+<p class="caption">The kit, the bond and the operator’s office have all changed hands without anyone’s key but the members’ own.</p>
+''','Two more decisions finish the handover. Carol becomes the operator, and what is left of Bob’s bond goes back to him. He collects it in the last transaction of the run.')
 
 slide('outcome','','''
 <h2 class="title">Where it ended</h2>
@@ -343,12 +364,12 @@ section { padding: 128px; background: #f5ead8; color: #201e1d; display: flex; fl
 
 css+='''.four { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
 .dave { color: #6b6259; font-weight: 600; }
-.lcs { display: flex; flex-direction: row; gap: 24px; margin-top: 24px; }
-.lc { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 28px; border-radius: 16px; padding: 18px 28px; background: #3d472b; }
+.lcs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; margin-top: 24px; }
+.lc { display: flex; flex-direction: row; align-items: center; gap: 20px; border-radius: 16px; padding: 12px 20px; background: #3d472b; }
 .lc.veto, .lc.broken { background: #643312; }
-.lcw { font-family: 'Caprasimo', Georgia, serif; font-size: 40px; line-height: 1.1; color: #f6a06b; margin: 0; white-space: nowrap; }
-.lc1 { font-size: 24px; line-height: 1.4; color: #f5ead8; margin: 0; }
-.lc2 { font-size: 24px; line-height: 1.4; color: #dfe5cf; margin: 0; }
+.lcw { font-family: 'Caprasimo', Georgia, serif; font-size: 30px; line-height: 1.1; color: #f6a06b; margin: 0; white-space: nowrap; }
+.lc1 { font-size: 24px; line-height: 1.35; color: #f5ead8; margin: 0; white-space: nowrap; }
+.lc2 { font-size: 24px; line-height: 1.35; color: #dfe5cf; margin: 0; white-space: nowrap; }
 '''
 deck={"v":5,"createdOnFiles":{"v":1,"at":"2026-12-12T12:52:36Z"},"lists":"css","format":{"v":1,"shared":["project/deck.css"]},
 "title":"Societas: owning equipment together","order":order,"cover":"cover",

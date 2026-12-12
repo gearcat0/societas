@@ -50,9 +50,9 @@ section { padding: 128px; background: #f5ead8; color: #201e1d; display: flex; fl
 .arr { width: 72px; height: 40px; background: #c67139; }
 .four { grid-template-columns: 1fr 1fr 1fr 1fr; gap: 28px; }
 .dave { color: #6b6259; font-weight: 600; }
-.lcs { display: flex; flex-direction: row; gap: 24px; margin-top: 24px; }
-.lc { flex: 1; display: flex; flex-direction: row; align-items: center; gap: 28px; border-radius: 16px; padding: 18px 28px; background: #3d472b; }
+.lcs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; margin-top: 24px; }
+.lc { display: flex; flex-direction: row; align-items: center; gap: 20px; border-radius: 16px; padding: 12px 20px; background: #3d472b; }
 .lc.veto, .lc.broken { background: #643312; }
-.lcw { font-family: 'Caprasimo', Georgia, serif; font-size: 40px; line-height: 1.1; color: #f6a06b; margin: 0; white-space: nowrap; }
-.lc1 { font-size: 24px; line-height: 1.4; color: #f5ead8; margin: 0; }
-.lc2 { font-size: 24px; line-height: 1.4; color: #dfe5cf; margin: 0; }
+.lcw { font-family: 'Caprasimo', Georgia, serif; font-size: 30px; line-height: 1.1; color: #f6a06b; margin: 0; white-space: nowrap; }
+.lc1 { font-size: 24px; line-height: 1.35; color: #f5ead8; margin: 0; white-space: nowrap; }
+.lc2 { font-size: 24px; line-height: 1.35; color: #dfe5cf; margin: 0; white-space: nowrap; }
