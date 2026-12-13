@@ -126,6 +126,10 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
         mapping(uint256 => mapping(address => uint256)) releasedOf;
         mapping(uint256 => mapping(address => uint256)) accPaid;
         Expense[] expenses;
+        uint64 resumedAt; // last unpause
+        uint64 epochAnchorTime; // epochs are counted from here, so that changing the period does not renumber them
+        uint64 epochAnchorNumber;
+        mapping(uint256 => mapping(address => bool)) marked; // a past custodian who handed over under a flag or a missed check
     }
 
     // keccak256(abi.encode(uint256(keccak256("societas.storage.Workshop")) - 1)) & ~bytes32(uint256(0xff))
@@ -266,6 +270,8 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
         _pull($, msg.sender, bond);
         $.bondOf[id][msg.sender] += bond;
         $.bondsHeld += bond;
+        // The grounds for a slash stay with the custodian they arose under.
+        if (a.custodian != address(0) && (a.flagged || overdue(id))) $.marked[id][a.custodian] = true;
         a.previous = a.custodian;
         a.custodian = msg.sender;
         a.pending = address(0);
@@ -316,7 +322,7 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
                 $.partnership.setShareLock(a.buyer, false);
             }
             address prev = a.previous;
-            if (prev != address(0)) {
+            if (prev != address(0) && !$.marked[id][prev]) {
                 a.previous = address(0);
                 uint256 bond = $.bondOf[id][prev];
                 $.bondOf[id][prev] = 0;
@@ -340,12 +346,16 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
         Asset storage a = $.assets[id];
         uint256 bond = $.bondOf[id][holder];
         if (slash > bond) revert BadParams();
-        if (slash != 0 && !a.flagged && !overdue(id)) revert WrongState();
+        bool holds = holder == a.custodian;
+        if (slash != 0 && !(holds ? a.flagged || overdue(id) : $.marked[id][holder])) revert WrongState();
         uint256 back;
-        if (holder != a.custodian || $.partnership.woundUp()) {
+        if (!holds || $.partnership.woundUp()) {
             back = bond - slash;
             if (holder == a.previous) a.previous = address(0);
         }
+        // The decision settles the matter: the flag or the mark is spent.
+        if (holds) a.flagged = false;
+        else $.marked[id][holder] = false;
         $.bondOf[id][holder] = bond - slash - back;
         $.bondsHeld -= slash + back;
         if (back != 0) _credit($, holder, back);
@@ -399,11 +409,12 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
     }
 
     /// @notice After the claim window, put unclaimed units up for sale on the society's account.
-    function sweep(uint256 period) external {
+    /// @dev    Not while paused, and not until a full claim window after a pause is lifted.
+    function sweep(uint256 period) external whenNotPaused {
         WorkshopStorage storage $ = _s();
         Period storage p = $.periods[period];
         if (p.units == 0 || p.swept) revert WrongState();
-        if (block.timestamp <= p.claimBy) revert TooEarly();
+        if (block.timestamp <= p.claimBy || block.timestamp <= uint256($.resumedAt) + $.claimWindow) revert TooEarly();
         p.swept = true;
         uint256 n = p.units - p.claimed;
         if (n != 0) _release($, p, period, address(this), n);
@@ -540,6 +551,7 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
     }
 
     function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _s().resumedAt = uint64(block.timestamp);
         _unpause();
     }
 
@@ -547,7 +559,8 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
 
     /// @notice The attestation epoch now: a letter must name it.
     function epoch() public view returns (uint256) {
-        return block.timestamp / _s().attestPeriod;
+        WorkshopStorage storage $ = _s();
+        return $.epochAnchorNumber + (block.timestamp - $.epochAnchorTime) / $.attestPeriod;
     }
 
     /// @notice True when a held asset has gone a whole epoch without a quorum of "ok".
@@ -680,8 +693,15 @@ contract Workshop is AccessControlUpgradeable, PausableUpgradeable, ReentrancyGu
     }
 
     function _setParams(uint16 bondBps_, uint32 attestPeriod_, uint16 attestQuorum_, uint32 claimWindow_) private {
-        if (bondBps_ > 10_000 || attestPeriod_ == 0 || attestQuorum_ == 0) revert BadParams();
+        if (bondBps_ > 10_000 || attestQuorum_ == 0 || attestQuorum_ > 10) revert BadParams();
+        if (attestPeriod_ < 10 minutes || attestPeriod_ > 366 days) revert BadParams();
+        if (claimWindow_ < 5 minutes || claimWindow_ > 90 days) revert BadParams();
         WorkshopStorage storage $ = _s();
+        if ($.attestPeriod != 0 && $.attestPeriod != attestPeriod_) {
+            // Keep the current epoch's number and start it afresh at the new length.
+            $.epochAnchorNumber = uint64(epoch());
+            $.epochAnchorTime = uint64(block.timestamp);
+        }
         $.bondBps = bondBps_;
         $.attestPeriod = attestPeriod_;
         $.attestQuorum = attestQuorum_;

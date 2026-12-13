@@ -57,6 +57,7 @@ contract Assembly is AccessControlUpgradeable {
         uint48 snapshot; // block whose share balances weigh the letters
         uint32 committeeFor;
         uint32 vetoHeads;
+        uint48 deadline; // letters and execution stop here
         uint256 sharesFor;
         uint256 sharesVeto;
         bytes payload;
@@ -100,6 +101,9 @@ contract Assembly is AccessControlUpgradeable {
     // keccak256(abi.encode(uint256(keccak256("societas.storage.Assembly")) - 1)) & ~bytes32(uint256(0xff))
     bytes32 private constant STORAGE_SLOT = 0xce948c56701988142b9b324f5d60a8cdf728978c916e9bca21bbbac0de48f900;
 
+    /// @notice How long a decision stays open to letters and to execution.
+    uint48 public constant DECISION_LIFE = 30 days;
+
     event Proposed(bytes32 indexed id, Kind kind, bytes payload, address indexed by);
     event LetterCounted(bytes32 indexed id, address indexed author, Stance stance, bytes32 letter);
     event Passed(bytes32 indexed id, uint256 executableAt);
@@ -116,6 +120,8 @@ contract Assembly is AccessControlUpgradeable {
     error UnknownProgram();
     error TooEarly();
     error BadParams();
+    error Expired();
+    error StaleSnapshot();
 
     function _s() private pure returns (AssemblyStorage storage $) {
         assembly {
@@ -158,6 +164,7 @@ contract Assembly is AccessControlUpgradeable {
         d.kind = kind;
         d.state = State.Open;
         d.snapshot = uint48(block.number - 1);
+        d.deadline = uint48(block.timestamp) + DECISION_LIFE;
         d.payload = payload;
         emit Proposed(id, kind, payload, msg.sender);
     }
@@ -167,6 +174,7 @@ contract Assembly is AccessControlUpgradeable {
         AssemblyStorage storage $ = _s();
         Decision storage d = $.decisions[id];
         if (d.state == State.None || d.state == State.Executed) revert WrongState();
+        if (block.timestamp > d.deadline) revert Expired();
 
         for (uint256 i; i < letters.length; ++i) {
             Letter calldata l = letters[i];
@@ -200,6 +208,7 @@ contract Assembly is AccessControlUpgradeable {
         AssemblyStorage storage $ = _s();
         Decision storage d = $.decisions[id];
         if (d.state != State.Passed) revert WrongState();
+        if (block.timestamp > d.deadline) revert Expired();
         if (block.timestamp < d.passedAt + $.vetoWindow) revert TooEarly();
         _execute($, d, id);
     }
@@ -207,6 +216,8 @@ contract Assembly is AccessControlUpgradeable {
     function _evaluate(AssemblyStorage storage $, Decision storage d, bytes32 id) private {
         Kind kind = d.kind;
         uint256 total = $.partnership.pastTotalShares(d.snapshot);
+        // A decision opened before there were shares cannot be vetoed: once shares exist it must be put again.
+        if (total == 0 && $.partnership.totalShares() != 0) revert StaleSnapshot();
         bool vetoed = total != 0 && d.vetoHeads >= $.vetoMin && d.sharesVeto * 10_000 >= total * uint256($.vetoBps);
 
         if (kind == Kind.CancelTimelockOp) {
@@ -347,7 +358,9 @@ contract Assembly is AccessControlUpgradeable {
     }
 
     function _setVetoRules(uint32 vetoWindow_, uint16 vetoBps_, uint16 vetoMin_) private {
-        if (vetoBps_ > 10_000 || vetoMin_ == 0) revert BadParams();
+        // A veto must stay possible and must have time to arrive.
+        if (vetoWindow_ < 5 minutes || vetoWindow_ > 30 days) revert BadParams();
+        if (vetoBps_ == 0 || vetoBps_ > 5_000 || vetoMin_ == 0 || vetoMin_ > 10) revert BadParams();
         AssemblyStorage storage $ = _s();
         $.vetoWindow = vetoWindow_;
         $.vetoBps = vetoBps_;

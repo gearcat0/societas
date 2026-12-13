@@ -75,7 +75,7 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
         mapping(bytes32 => bool) nullifierUsed;
         mapping(address => Checkpoints.Trace208) shares;
         Checkpoints.Trace208 totalShares;
-        mapping(address => bool) shareLock;
+        mapping(address => uint256) shareLock; // open purchases as buyer; was a bool, which reads as 0 or 1
         uint256 roundCount;
         mapping(uint256 => Round) rounds;
         mapping(uint256 => mapping(address => uint256)) subscribed; // shares
@@ -179,6 +179,7 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
         }
         $.status[who] = Status.Active;
         $.memberCount += 1;
+        $.assessedThrough[who] = $.assessments.length; // nothing before today can be owed
         emit Admitted(who, nullifier);
     }
 
@@ -267,7 +268,7 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
     function transferShares(address to, uint256 n) external whenNotPaused {
         PartnershipStorage storage $ = _s();
         if ($.status[msg.sender] != Status.Active || $.status[to] != Status.Active) revert NotMember();
-        if ($.shareLock[msg.sender]) revert Locked();
+        if ($.shareLock[msg.sender] != 0) revert Locked();
         if (outstanding(msg.sender) != 0) revert InArrears();
         if (n == 0 || to == msg.sender) revert BadParams();
         _settle($, msg.sender);
@@ -281,18 +282,18 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
     ///         owe in assessments. The debt is written off, not paid into the operating fund.
     function forfeit(address who) external {
         PartnershipStorage storage $ = _s();
-        uint256 from = $.assessedThrough[who];
+        uint256 i = $.assessedThrough[who];
         uint256 len = $.assessments.length;
         uint256 debt;
-        bool late;
-        for (uint256 i = from; i < len; ++i) {
+        // Only what is past its grace period is taken; the walk stops at the first that is not.
+        for (; i < len; ++i) {
             Assessment storage a = $.assessments[i];
             uint256 due = pastShares(who, a.snapshot) * a.perShare;
-            if (due != 0 && block.timestamp > a.dueBy + $.forfeitGrace) late = true;
+            if (due != 0 && block.timestamp <= a.dueBy + $.forfeitGrace) break;
             debt += due;
         }
-        if (!late) revert TooEarly();
-        $.assessedThrough[who] = len;
+        if (debt == 0) revert TooEarly();
+        $.assessedThrough[who] = i;
         uint256 held = sharesOf(who);
         uint256 n = (debt + $.parValue - 1) / $.parValue;
         if (n > held) n = held;
@@ -314,7 +315,12 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
 
     /// @dev The Workshop has already transferred `amount`.
     function addCapital(uint256 amount) external onlyWorkshop {
-        _s().capital += amount;
+        PartnershipStorage storage $ = _s();
+        if ($.woundUp) {
+            _distribute($, amount); // nothing is held back once the society has ended
+            return;
+        }
+        $.capital += amount;
         emit CapitalAdded(amount);
     }
 
@@ -332,8 +338,11 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
         emit PaidIn(msg.sender, amount, memoLetter);
     }
 
+    /// @dev Counted, so that a buyer with two purchases stays locked until both are confirmed.
     function setShareLock(address who, bool locked) external onlyWorkshop {
-        _s().shareLock[who] = locked;
+        PartnershipStorage storage $ = _s();
+        if (locked) $.shareLock[who] += 1;
+        else if ($.shareLock[who] != 0) $.shareLock[who] -= 1;
     }
 
     function assess(uint256 perShare, uint64 dueBy) external onlyAssembly {
@@ -392,7 +401,7 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
     // ── Admin ────────────────────────────────────────────────────────────────
 
     function setParams(uint32 maxMembers_, uint64 forfeitGrace_) external onlyRole(DEFAULT_ADMIN_ROLE) {
-        if (maxMembers_ == 0) revert BadParams();
+        if (maxMembers_ == 0 || forfeitGrace_ < 1 days || forfeitGrace_ > 365 days) revert BadParams();
         PartnershipStorage storage $ = _s();
         $.maxMembers = maxMembers_;
         $.forfeitGrace = forfeitGrace_;
@@ -470,7 +479,7 @@ contract Partnership is AccessControlUpgradeable, PausableUpgradeable, Reentranc
     }
 
     function shareLocked(address who) external view returns (bool) {
-        return _s().shareLock[who];
+        return _s().shareLock[who] != 0;
     }
 
     function roundCount() external view returns (uint256) {

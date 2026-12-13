@@ -142,7 +142,10 @@ contract SouspliLetterTest is Test {
         bytes32 man = h.verify(env).man;
         at = bound(at, 0, env.length - 1);
         flip = uint8(bound(flip, 1, 255));
+        uint8 was = uint8(env[at]);
         env[at] = bytes1(uint8(env[at]) ^ flip);
+        // Souspli takes the recovery byte as 0/1 or 27/28, so that one change leaves the same letter.
+        if (at == env.length - 1 && uint256(uint8(env[at])) + 27 == was) return;
         try h.verify(env) returns (SouspliLetter.Envelope memory e) {
             // The only acceptable survivor would be a letter that says the same thing by the same author.
             assertTrue(e.author != author || e.man != man, "tampered letter accepted");

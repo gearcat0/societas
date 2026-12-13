@@ -84,9 +84,15 @@ letter per member per period.
 - A quorum of "missing" or "broken" **flags** it. A whole period with no quorum of "ok" makes it
   **overdue**.
 - Only when an asset is flagged or overdue can a `SettleBond` decision slash the custodian's bond.
-  What is slashed becomes capital.
+  What is slashed becomes capital. The decision spends the flag, whether it slashes or not.
 - A custodian's bond comes back when the next custodian has accepted and been attested "ok", or
   by a `SettleBond` decision once they no longer hold the asset.
+- A custodian who hands over while the asset is flagged or overdue is **marked**. A marked bond
+  does not come back by attestation, and can be slashed after the handover; only a `SettleBond`
+  decision settles it. A custodian who hands over in good standing cannot be slashed for what
+  the successor does.
+- Periods are counted from an anchor, so changing the length of the period does not renumber
+  them: the current period keeps its number and starts afresh at the new length.
 
 ## Periods, units and proceeds
 
@@ -160,6 +166,10 @@ A decision passes in one of two ways:
 Before any shares exist only the committee route is open, which is how a society admits its first
 members and opens its first round. A veto can still be overridden by a majority.
 
+A decision lives for 30 days from its proposal. After that it takes no more letters and cannot be
+executed; the question has to be put again. A decision proposed before there were any shares
+cannot be used once shares exist, because nobody would hold the weight to veto it.
+
 In both letter types `society` is the Partnership's address, so a letter written for one society
 means nothing to another. The letter programs are `souspli/societas-voice.html` and
 `souspli/works-attest.html`; the contracts accept only letters whose program hash the timelock has
@@ -178,6 +188,15 @@ allowed, so changing one byte of either file means a timelocked `setProgram`.
 | Claim window for units | 7 days (10 minutes on Sepolia) |
 | Grace before forfeit | 14 days |
 | Members | at most 200 |
+| Life of a decision | 30 days (fixed) |
+
+The timelock can change most of these, within bounds the contracts enforce: veto window 5 minutes
+to 30 days, veto share at most 50%, veto head count at most 10, attestation period 10 minutes to
+366 days, attestation quorum at most 10, claim window 5 minutes to 90 days, grace before forfeit
+1 to 365 days.
+
+While the Workshop is paused nobody can claim units, so `sweep` is refused too, and stays refused
+for one claim window after the pause is lifted.
 
 ## Differences from the first plan
 
@@ -207,4 +226,8 @@ allowed, so changing one byte of either file means a timelocked `setProgram`.
 - Proceeds are divided with integer arithmetic, rounding down; the dust stays in the contracts.
 - Letters are verified for EOA authors (EIP-191) and contract wallets (ERC-1271), which Souspli's
   own specification does not allow. This is an experiment.
-- Unaudited. Sepolia only.
+- A forfeit cancels whole shares, so the last share cancelled may be worth more than the debt it covers.
+- A custodian cannot resign: the bond comes back only by attestation under a successor or by decision.
+- Nobody is paid to call `sweep`, `forfeit`, `settleSale`, `closeOut` or `execute`.
+- Not independently audited. A self-review in December 2026 found and fixed the defects listed in
+  [the review report](https://claude.ai/artifact/8JberDCFy4hg6Ym5R4byNp). Sepolia only.

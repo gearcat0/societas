@@ -5,6 +5,7 @@ pragma solidity 0.8.24;
 interface IPartnership {
     function isActive(address who) external view returns (bool);
     function sharesOf(address who) external view returns (uint256);
+    function totalShares() external view returns (uint256);
     function pastShares(address who, uint256 blockNumber) external view returns (uint256);
     function pastTotalShares(uint256 blockNumber) external view returns (uint256);
     function inArrears(address who) external view returns (bool);
