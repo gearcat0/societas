@@ -106,15 +106,15 @@ next_epoch() {
   pass_time $((period - now % period + 15)) "for the next attestation period to begin"
 }
 STATES=(None Open Passed Vetoed Executed)
-state() { call "$ASSEMBLY" "decision(bytes32)((uint8,uint8,uint48,uint48,uint32,uint32,uint256,uint256,bytes))" "$1" | python3 -c "
+state() { call "$ASSEMBLY" "decision(bytes32)((uint8,uint8,uint48,uint48,uint32,uint32,uint48,uint256,uint256,bytes))" "$1" | python3 -c "
 import sys,re; f=re.sub(r' \[[^\]]*\]','',sys.stdin.read()).strip('()\n').split(', ')
-print('   decision', ['None','Open','Passed','Vetoed','Executed'][int(f[1])], '| committee for', f[4], '| shares for', f[6], '| shares against', f[7], 'from', f[5], 'members')"; }
+print('   decision', ['None','Open','Passed','Vetoed','Executed'][int(f[1])], '| committee for', f[4], '| shares for', f[7], '| shares against', f[8], 'from', f[5], 'members')"; }
 # expect <decision id> <state name>: wait until the decision is in that state
 expect() {
   local i want
   for i in "${!STATES[@]}"; do [ "${STATES[$i]}" = "$2" ] && want=$i; done
   for i in $(seq 1 30); do
-    if [ "$(call "$ASSEMBLY" "decision(bytes32)((uint8,uint8,uint48,uint48,uint32,uint32,uint256,uint256,bytes))" "$1" | tr -d '(' | cut -d, -f2 | xargs)" = "$want" ]; then state "$1"; return 0; fi
+    if [ "$(call "$ASSEMBLY" "decision(bytes32)((uint8,uint8,uint48,uint48,uint32,uint32,uint48,uint256,uint256,bytes))" "$1" | tr -d '(' | cut -d, -f2 | xargs)" = "$want" ]; then state "$1"; return 0; fi
     sleep 4
   done
   state "$1"; echo "decision $1 did not reach $2" >&2; return 1
