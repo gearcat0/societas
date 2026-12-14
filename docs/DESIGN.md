@@ -31,7 +31,7 @@ sum of its own buckets, which is what the invariant test checks:
 
 | Power | Held by |
 |---|---|
-| Upgrades, parameters, allowed letter programs, unpause | Timelock (1 day), proposed and executed by the Safe |
+| Upgrades, parameters, allowed letter programs, unpause | Timelock (1 day; 1 hour on Sepolia), proposed and executed by the Safe |
 | Cancel a pending timelock operation | The members, by veto letters (`CancelTimelockOp`) |
 | Pause | The Safe |
 | Everything a society decides (below) | The Assembly, by letters |
@@ -179,7 +179,7 @@ allowed, so changing one byte of either file means a timelocked `setProgram`.
 
 | | |
 |---|---|
-| Timelock delay | 1 day |
+| Timelock delay | 1 day (1 hour on Sepolia) |
 | Veto window | 1 day (10 minutes on Sepolia) |
 | Veto | 20% of shares and at least 2 members |
 | Committee | 2 of 3 |

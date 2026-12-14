@@ -1,7 +1,7 @@
 {
   "chainId": 11155111,
   "timelock": "0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B",
-  "note": "Scheduled 13 December 2026. Execute from the admin Safe: timelock.execute(target, 0, data, predecessor, salt).",
+  "note": "Scheduled 13 December 2026, executed 14 December 2026 from the admin Safe.",
   "operations": [
     {
       "what": "Partnership upgrade",
@@ -12,7 +12,8 @@
       "operationId": "0x743485a5a6bfe659eb1b93096d63fcd6bd1511cbec4e4e89e12e905a86445e3c",
       "scheduleTx": "0x121a9093416eb26e52b98ce80ddf1c8179e9f74134ea83987123f1c998560942",
       "readyAt": 1797237000,
-      "newImplementation": "0x184dC379a300D24B61D0fdB07E510614F146B6Ca"
+      "newImplementation": "0x184dC379a300D24B61D0fdB07E510614F146B6Ca",
+      "executeTx": "0x9fe611fc9d42e42c04ccbf691db7966914833f08ca4bd7fa7f4542c2f6553003"
     },
     {
       "what": "Workshop upgrade",
@@ -23,7 +24,8 @@
       "operationId": "0xaa7f3ef8e63809ed2a36cb3296393a8cfc20dc723e1b249526f82ae874b7e5f4",
       "scheduleTx": "0x5d3aeb2bdcaece855ed0ae95b54b8272b027adaaa00c7212185386c946127855",
       "readyAt": 1797237024,
-      "newImplementation": "0xF4455D51502b11Dc5Cb0f4A4eAee0844ed753aCE"
+      "newImplementation": "0xF4455D51502b11Dc5Cb0f4A4eAee0844ed753aCE",
+      "executeTx": "0xffa7d34e2b4f2727130f9e100f91ebe15da0062d86808ce9245505dbcd945c55"
     },
     {
       "what": "Assembly upgrade",
@@ -34,7 +36,8 @@
       "operationId": "0x8ffe2dc3b4b6627aced1f657a8425dbc603a9e1f1a779e063b76c66d5b8cf996",
       "scheduleTx": "0x7f989e1e1d061a4ee0faa2380adb21c6edd45cb045d782ed0d882f71f490e600",
       "readyAt": 1797237036,
-      "newImplementation": "0x5A495E516fFb4805e189ecdF44A5b600625273Bd"
+      "newImplementation": "0x5A495E516fFb4805e189ecdF44A5b600625273Bd",
+      "executeTx": "0xd7b8519a3a57580f4490300e366da08aac937d20909947177346ead5650a4396"
     },
     {
       "what": "Timelock delay to 3600 s",
@@ -44,7 +47,8 @@
       "salt": "0x0000000000000000000000000000000000000000000000000000000000000000",
       "operationId": "0x2de4c74ed1290cb6211c9ac42b0b209c695835a58153b4bdc273b35dac34fd49",
       "scheduleTx": "0x6e36430874611921fb61e18b16132b53da3d7392b3f1650126505eb54acff690",
-      "readyAt": 1797237048
+      "readyAt": 1797237048,
+      "executeTx": "0x665a959e67339cf947a9f129549e4d3612833e5ee71986855644745b9baf3ab8"
     }
   ]
 }

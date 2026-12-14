@@ -74,11 +74,11 @@ Run the scenario (four throwaway keys in `.scenario/keys.env`, which is not comm
 | Partnership (proxy) | [`0x5c2C3695F68af486b6Cf43a1AD0aF6D6fe1DC2E2`](https://sepolia.etherscan.io/address/0x5c2C3695F68af486b6Cf43a1AD0aF6D6fe1DC2E2) |
 | Workshop (proxy) | [`0x44Fd8E1d6cd88266EB2232F99b43f589eB95B207`](https://sepolia.etherscan.io/address/0x44Fd8E1d6cd88266EB2232F99b43f589eB95B207) |
 | Assembly (proxy) | [`0xB47966a9819dCb3Ae9d8385A5f5caa28a95A84d8`](https://sepolia.etherscan.io/address/0xB47966a9819dCb3Ae9d8385A5f5caa28a95A84d8) |
-| Timelock (1 day) | [`0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B`](https://sepolia.etherscan.io/address/0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B) |
+| Timelock (1 hour) | [`0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B`](https://sepolia.etherscan.io/address/0x3D37Af3f8313fc75165a517b15Ef90acd6c6D41B) |
 | Admin Safe | [`0x9eF0BdD688B53bE540fFaaAAf6e6a8f41456448a`](https://sepolia.etherscan.io/address/0x9eF0BdD688B53bE540fFaaAAf6e6a8f41456448a) |
-| Partnership implementation | [`0x72BBCC90B4C243aA5925F4FB6E9CAB3324DBD5b5`](https://sepolia.etherscan.io/address/0x72BBCC90B4C243aA5925F4FB6E9CAB3324DBD5b5) |
-| Workshop implementation | [`0x3cbc9F6D802A66b9a048770FEEceCddD2f6aF64C`](https://sepolia.etherscan.io/address/0x3cbc9F6D802A66b9a048770FEEceCddD2f6aF64C) |
-| Assembly implementation | [`0x9cC85F0756300b17596D0AeE205922916c7d38D7`](https://sepolia.etherscan.io/address/0x9cC85F0756300b17596D0AeE205922916c7d38D7) |
+| Partnership implementation | [`0x184dC379a300D24B61D0fdB07E510614F146B6Ca`](https://sepolia.etherscan.io/address/0x184dC379a300D24B61D0fdB07E510614F146B6Ca) |
+| Workshop implementation | [`0xF4455D51502b11Dc5Cb0f4A4eAee0844ed753aCE`](https://sepolia.etherscan.io/address/0xF4455D51502b11Dc5Cb0f4A4eAee0844ed753aCE) |
+| Assembly implementation | [`0x5A495E516fFb4805e189ecdF44A5b600625273Bd`](https://sepolia.etherscan.io/address/0x5A495E516fFb4805e189ecdF44A5b600625273Bd) |
 | Partnership ProxyAdmin | [`0xA37782f8Ff7e8be04667c50fa13218cA10Ddd724`](https://sepolia.etherscan.io/address/0xA37782f8Ff7e8be04667c50fa13218cA10Ddd724) |
 | Workshop ProxyAdmin | [`0x456921ff24C94C34A0995F6712a396B70038Df06`](https://sepolia.etherscan.io/address/0x456921ff24C94C34A0995F6712a396B70038Df06) |
 | Assembly ProxyAdmin | [`0xe1F90bEfe1D70A0dc0A711CdA381EB9572E34B2F`](https://sepolia.etherscan.io/address/0xe1F90bEfe1D70A0dc0A711CdA381EB9572E34B2F) |
